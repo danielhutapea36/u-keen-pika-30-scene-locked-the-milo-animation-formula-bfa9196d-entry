@@ -53,14 +53,19 @@ def problems(text):
     return found
 
 
+def output_path():
+    """Resolve the entry.txt path, falling back when the env var is empty."""
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(out_dir, exist_ok=True)
+    return os.path.join(out_dir, "entry.txt")
+
+
 def build_entry():
     """Validate the formula and write it to entry.txt, checking the bytes."""
     bad = problems(FORMULA)
     if bad:
         raise SystemExit("formula fails gate: " + "; ".join(bad))
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
+    path = output_path()
     payload = FORMULA.encode("utf-8")
     with open(path, "wb") as handle:
         handle.write(payload)
@@ -84,6 +89,7 @@ def self_test():
         ("trailing space", "abc ", True),
         ("one letter", "M", False),
         ("at limit", "a" * MAX_LEN, False),
+        ("just under limit", "a" * (MAX_LEN - 1), False),
         ("formula itself", FORMULA, False),
     ]
     failures = 0
@@ -98,6 +104,9 @@ def self_test():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--self-test":
+    flags = sys.argv[1:]
+    if "--self-test" in flags:
         sys.exit(self_test())
+    if flags:
+        raise SystemExit("usage: python3 main.py [--self-test]")
     build_entry()
